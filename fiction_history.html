@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Imagining the Future</title>
+  <link href="https://cdn.jsdelivr.net/npm/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/jspsych@8.2.3/dist/index.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@jspsych/plugin-html-keyboard-response@2.1.0/dist/index.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@jspsych/plugin-survey-likert@2.1.0/dist/index.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@jspsych/plugin-survey-text@2.1.0/dist/index.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@jspsych/plugin-survey-multi-choice@2.1.0/dist/index.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@jspsych-contrib/plugin-pipe@0.6.0/dist/index.browser.min.js"></script>
+  <style>
+    body { background: #f7f8f6; color: #202b2a; }
+    .jspsych-content-wrapper { max-width: 820px; font-size: 1.05rem; line-height: 1.65; }
+    .jspsych-btn { border: 0; border-radius: 3px; background: #176b5b; color: #fff; padding: 0.7rem 1.15rem; }
+    .jspsych-btn:hover { background: #105447; }
+    textarea, input[type="text"], input[type="number"] { max-width: 100%; }
+    .response-prompt { text-align: left; }
+    .response-prompt textarea { width: 100%; box-sizing: border-box; }
+    .progress-note { color: #53625f; font-size: 0.9rem; }
+  </style>
+</head>
+<body></body>
+<script>
+  const jsPsych = initJsPsych();
+  const pipe_id = "rKAao6PRIlep";
+  const participantID = jsPsych.randomization.randomID(8);
+  const filename = `study_${participantID}.csv`;
+  const prolificCompletionCode = "REPLACE_WITH_PROLIFIC_COMPLETION_CODE";
+
+  const conditions = [
+    { id: 1, name: "good_fiction", valence: "good", domain: "fiction", noun: "works of fiction", question: "What works of fiction come to mind as you think about this?", source: "movies, TV shows, books, graphic novels, or any other fictional forms" },
+    { id: 2, name: "bad_fiction", valence: "bad", domain: "fiction", noun: "works of fiction", question: "What works of fiction come to mind as you think about this?", source: "movies, TV shows, books, graphic novels, or any other fictional forms" },
+    { id: 3, name: "good_history", valence: "good", domain: "history", noun: "historical eras or places", question: "What historical eras or places come to mind as you think about this?", source: "history, including specific times, eras, or places from the past" },
+    { id: 4, name: "bad_history", valence: "bad", domain: "history", noun: "historical eras or places", question: "What historical eras or places come to mind as you think about this?", source: "history, including specific times, eras, or places from the past" }
+  ];
+  const condition = jsPsych.randomization.sampleWithoutReplacement(conditions, 1)[0];
+
+  const prolificParams = {
+    subject_id: jsPsych.data.getURLVariable("PROLIFIC_PID"),
+    study_id: jsPsych.data.getURLVariable("STUDY_ID"),
+    session_id: jsPsych.data.getURLVariable("SESSION_ID")
+  };
+  jsPsych.data.addProperties({
+    participant_id: participantID,
+    condition: condition.id,
+    condition_name: condition.name,
+    ...prolificParams
+  });
+
+  const welcome = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: `<h2>Welcome</h2>
+      <p>In this study, you will imagine a possible future for the United States and list ideas that come to mind. You will then answer questions about your views and experiences, and finally some questions about yourself.</p>
+      <p>Please give each question your full attention.</p>
+      <p>Press the <strong>spacebar</strong> to continue.</p>`,
+    choices: [" "],
+    data: { event: "welcome" }
+  };
+
+  const imagineInstructions = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: `<h2>Imagine a future...</h2>
+      <p>We want you to imagine a future where the United States has become as ${condition.valence} a place as you can possibly imagine.</p>
+      <p>Visualize yourself in this situation, creating a vivid and elaborate scenario in your mind's eye, as if you were actually there. Imagine, for instance, what you are doing, what the scene and surrounding location look like, what you are wearing, and any emotions or thoughts you may have.</p>
+      <p>As you imagine this future, we are interested in whether images or ideas from ${condition.source} come to mind.</p>
+      <p>When you hit the spacebar, we will ask you to list as many of these examples as you can, as quickly as you can.</p>
+      <p>Press the <strong>spacebar</strong> to continue.</p>`,
+    choices: [" "],
+    data: { event: "condition_instructions" }
+  };
+
+  const imaginationResponse = {
+    type: jsPsychSurveyText,
+    preamble: `<div class="response-prompt"><h3>Imagine a future where the United States has become as ${condition.valence} a place as you can possibly imagine.</h3>
+      <p>${condition.question} List as many as you can, as quickly as you can below.</p></div>`,
+    questions: [{ prompt: "", rows: 10, columns: 70, name: "examples", required: false }],
+    data: { event: "condition_response" }
+  };
+
+  const likertLabels = ["Strongly disagree", "Disagree", "Agree", "Strongly agree"];
+  const sjt = {
+    type: jsPsychSurveyLikert,
+    preamble: "<h3>Please indicate how much you agree or disagree with each statement.</h3>",
+    questions: [
+      { prompt: "American society needs to be radically restructured.", labels: likertLabels, name: "sjt_restructure", required: false },
+      { prompt: "The United States is the best country in the world to live in.", labels: likertLabels, name: "sjt_best_country", required: false },
+      { prompt: "Society is set up so that people usually get what they deserve.", labels: likertLabels, name: "sjt_deserve", required: false }
+    ],
+    data: { event: "sjt" }
+  };
+
+  const postColonial = {
+    type: jsPsychSurveyLikert,
+    preamble: "<h3>Please indicate how much you agree or disagree with each statement.</h3>",
+    questions: [
+      { prompt: "We should all move on as one nation and forget about past and current differences and conflicts between ethnic groups.", labels: likertLabels, name: "postcolonial_move_on", required: false },
+      { prompt: "People who weren't around in previous centuries should not feel accountable for the actions of their ancestors.", labels: likertLabels, name: "postcolonial_accountability", required: false },
+      { prompt: "Grievances for past injustices should be recognized and due compensation offered to the descendants of those who suffered from such injustices.", labels: likertLabels, name: "postcolonial_compensation", required: false }
+    ],
+    data: { event: "post_colonial" }
+  };
+
+  const capitalism = {
+    type: jsPsychSurveyLikert,
+    preamble: "<h3>Please indicate how much you agree or disagree with each statement.</h3>",
+    questions: [
+      { prompt: "The preservation of the free market system is more important than environmental concerns.", labels: likertLabels, name: "capitalism_environment", required: false },
+      { prompt: "An economic system based on free markets unrestrained by government interference automatically works best to meet human needs.", labels: likertLabels, name: "capitalism_free_market", required: false },
+      { prompt: "The free market system is likely to promote unsustainable consumption.", labels: likertLabels, name: "capitalism_consumption", required: false }
+    ],
+    data: { event: "capitalism_endorsement" }
+  };
+
+  const povertyAttribution = {
+    type: jsPsychSurveyMultiChoice,
+    preamble: "<h3>If you had to choose one reason why poverty exists, which would you choose?</h3>",
+    questions: [{
+      prompt: "",
+      name: "poverty_attribution",
+      options: ["Genetic predisposition", "Group culture", "Social and political conditions", "Personal choice"],
+      required: false
+    }],
+    data: { event: "poverty_attribution" }
+  };
+
+  const reinvestment = {
+    type: jsPsychSurveyLikert,
+    preamble: "<h3>Now, think about the most important thing you have to do tomorrow. Using the scale below, answer each question about this task.</h3>",
+    questions: [
+      { prompt: "How important is it for you to complete this task?", labels: ["Not at all", "A little", "Moderately", "Very", "Extremely"], name: "task_importance", required: false },
+      { prompt: "How meaningful is it for you to complete this task?", labels: ["Not at all", "A little", "Moderately", "Very", "Extremely"], name: "task_meaningfulness", required: false },
+      { prompt: "How committed are you to completing this task?", labels: ["Not at all", "A little", "Moderately", "Very", "Extremely"], name: "task_commitment", required: false },
+      { prompt: "How bad would it be if you could not complete this task?", labels: ["Not at all bad", "A little bad", "Moderately bad", "Very bad", "Extremely bad"], name: "task_uncompleted_bad", required: false }
+    ],
+    data: { event: "reinvestment" }
+  };
+
+  const politicalIssue = {
+    type: jsPsychSurveyText,
+    preamble: "<h3>For these next items, think about a political position on an issue that you agree with very strongly.</h3>",
+    questions: [{ prompt: "Please write this issue here:", rows: 3, columns: 60, name: "political_issue", required: false }],
+    data: { event: "political_issue" }
+  };
+
+  const caIntention = {
+    type: jsPsychSurveyLikert,
+    preamble: "",
+    questions: [
+      { prompt: "I would attend a rally, a march, or a protest to assert my position.", labels: likertLabels, name: "ca_attend_protest", required: false },
+      { prompt: "I would display posters or banners (e.g., on my balcony or front door) to assert my position.", labels: likertLabels, name: "ca_display_sign", required: false },
+      { prompt: "I would carry out an illegal act as part of a protest in favor of my position.", labels: likertLabels, name: "ca_illegal_act", required: false },
+      { prompt: "I would block access to a building or public area with my body to defend my position.", labels: likertLabels, name: "ca_block_access", required: false }
+    ],
+    data: { event: "ca_intention" },
+    on_start: (trial) => {
+      const issueTrial = jsPsych.data.get().filter({ event: "political_issue" }).last(1).values()[0];
+      const issue = issueTrial?.response?.political_issue?.trim() || "(No issue was entered.)";
+      const escapedIssue = issue.replace(/[&<>\"]/g, (character) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '\"': "&quot;"
+      })[character]);
+      trial.preamble = `<h3>You indicated this political issue:</h3><blockquote>${escapedIssue}</blockquote><p>Thinking about this position, indicate how much you agree or disagree with each statement.</p>`;
+    },
+    on_finish: (data) => {
+      const issueTrial = jsPsych.data.get().filter({ event: "political_issue" }).last(1).values()[0];
+      data.political_issue_context = issueTrial?.response?.political_issue || "";
+    }
+  };
+
+  const freeze = {
+    type: jsPsychSurveyLikert,
+    preamble: "<h3>When I think about the state of the world these days...</h3>",
+    questions: [
+      { prompt: "I feel like planning for the future is pointless.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_future_pointless", required: false },
+      { prompt: "I feel in control.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_control", required: false },
+      { prompt: "I feel like shutting my brain off.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_brain_off", required: false },
+      { prompt: "I feel overwhelmed.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_overwhelmed", required: false },
+      { prompt: "I feel nothing.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_nothing", required: false },
+      { prompt: "I feel calm.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_calm", required: false },
+      { prompt: "I feel like lying in bed and doing nothing.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_bed_nothing", required: false },
+      { prompt: "I feel energized.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_energized", required: false },
+      { prompt: "I feel inspired.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_inspired", required: false },
+      { prompt: "I feel like I need to get my life together.", labels: ["Never", "Rarely", "Sometimes", "Fairly often", "Often"], name: "freeze_life_together", required: false }
+    ],
+    data: { event: "freeze" }
+  };
+
+  const genderRoles = {
+    type: jsPsychSurveyLikert,
+    preamble: "<h3>Please indicate how much you agree or disagree with each statement.</h3>",
+    questions: [
+      { prompt: "Some types of work are just not appropriate for women.", labels: likertLabels, name: "gender_roles_work", required: false },
+      { prompt: "For many important jobs, it is better to choose men instead of women.", labels: likertLabels, name: "gender_roles_jobs", required: false },
+      { prompt: "Women should be concerned with their duties of childbearing and house tending, rather than with the desires for professional and business careers.", labels: likertLabels, name: "gender_roles_careers", required: false }
+    ],
+    data: { event: "gender_roles" }
+  };
+
+  const demographics = {
+    type: jsPsychSurveyText,
+    preamble: "<h3>Please answer these demographic questions. You may leave a response blank if you prefer not to answer.</h3>",
+    questions: [
+      { prompt: "How old are you?", name: "age", required: false },
+      { prompt: "What is your gender identity?", name: "gender_identity", required: false },
+      { prompt: "What is your race or ethnicity?", name: "race_ethnicity", required: false }
+    ],
+    data: { event: "demographics" }
+  };
+
+  const socialClass = {
+    type: jsPsychSurveyMultiChoice,
+    preamble: "<h3>Which of the following social classes would you say you belong to?</h3>",
+    questions: [{
+      prompt: "",
+      name: "social_class",
+      options: ["Lower class", "Working class", "Middle class", "Upper-middle class", "Upper class", "Prefer not to answer"],
+      required: false
+    }],
+    data: { event: "social_class" }
+  };
+
+  const ideology = {
+    type: jsPsychSurveyLikert,
+    preamble: "<h3>Where would you place yourself on a spectrum from extremely liberal to extremely conservative?</h3>",
+    questions: [{
+      prompt: "",
+      labels: ["Extremely liberal", "Liberal", "Slightly liberal", "Moderate", "Slightly conservative", "Conservative", "Extremely conservative"],
+      name: "political_ideology",
+      required: false
+    }],
+    data: { event: "political_ideology" }
+  };
+
+  const ideologyText = {
+    type: jsPsychSurveyText,
+    preamble: "<h3>Many people find that this spectrum does not capture their real beliefs.</h3>",
+    questions: [{ prompt: "If you want to tell us any more about your political views, please tell us now.", rows: 5, columns: 60, name: "political_views_open", required: false }],
+    data: { event: "political_views_open" }
+  };
+
+  const saveData = {
+    type: jsPsychPipe,
+    action: "save",
+    experiment_id: pipe_id,
+    filename,
+    data_string: () => jsPsych.data.get().csv()
+  };
+
+  const completion = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: `<h2>Thank you</h2><p>Select the button below to return to Prolific and complete the study.</p>
+      <button id="prolific-complete" class="jspsych-btn" type="button">Return to Prolific</button>`,
+    choices: "NO_KEYS",
+    data: { event: "completion" },
+    on_load: () => {
+      document.getElementById("prolific-complete").addEventListener("click", () => {
+        if (prolificCompletionCode === "REPLACE_WITH_PROLIFIC_COMPLETION_CODE") {
+          alert("add prolific here, placeholder");
+          return;
+        }
+        const completionUrl = `https://app.prolific.com/submissions/complete?cc=${encodeURIComponent(prolificCompletionCode)}`;
+        window.location.assign(completionUrl);
+      });
+    }
+  };
+
+  const surveyBlocks = [
+    sjt,
+    postColonial,
+    capitalism,
+    povertyAttribution,
+    reinvestment,
+    { timeline: [politicalIssue, caIntention] },
+    freeze,
+    genderRoles
+  ];
+
+  const timeline = [
+    welcome,
+    imagineInstructions,
+    imaginationResponse,
+    ...jsPsych.randomization.shuffle(surveyBlocks),
+    demographics,
+    socialClass,
+    ideology,
+    ideologyText,
+    saveData,
+    completion
+  ];
+
+  function addResponseTimeData(items) {
+    items.forEach((item) => {
+      if (item.timeline) {
+        addResponseTimeData(item.timeline);
+        return;
+      }
+
+      const originalOnStart = item.on_start;
+      const originalOnFinish = item.on_finish;
+      let responseStartedAt;
+
+      item.on_start = function(trial) {
+        responseStartedAt = performance.now();
+        if (originalOnStart) originalOnStart.call(this, trial);
+      };
+      item.on_finish = function(data) {
+        if (originalOnFinish) originalOnFinish.call(this, data);
+        data.response_time_ms = Number.isFinite(data.rt)
+          ? data.rt
+          : Math.round(performance.now() - responseStartedAt);
+      };
+    });
+  }
+
+  addResponseTimeData(timeline);
+  jsPsych.run(timeline);
+</script>
+</html>
